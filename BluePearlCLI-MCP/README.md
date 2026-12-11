@@ -83,9 +83,90 @@ Claude Desktop / any MCP client (`claude_desktop_config.json`):
 }
 ```
 
-Claude Code: `claude mcp add bluepearl -e BLUEPEARL_HOME=/opt/BluePearl/2026.4 -- bluepearlcli-mcp`
-
 OpenCode: see [OPENCODE.md](OPENCODE.md) for a step-by-step guide.
+
+### Claude Code (CLI and VS Code)
+
+The Claude Code VS Code extension and the `claude` CLI share the same MCP configuration, so
+setting the server up once covers both.
+
+**For yourself, in all projects** (user scope):
+
+```bash
+claude mcp add bluepearl -s user \
+  -e BLUEPEARL_HOME=/opt/BluePearl/2026.4 \
+  -e BLUEPEARL_ALLOWED_ROOTS=/home/me/projects \
+  -e BLUEPEARL_RUNS_DIR=/home/me/.bluepearl_mcp_runs \
+  -- /home/me/venvs/bpmcp/bin/bluepearlcli-mcp
+```
+
+**For everyone working on an HDL project** (project scope): a starting config is in
+[claude.mcp.json](claude.mcp.json).
+
+1. Install the package into a virtual environment (see above) and note the full path of its
+   `bluepearlcli-mcp` script.
+2. Copy `claude.mcp.json` to `.mcp.json` in the root of the HDL project, and commit it if
+   teammates should get it too.
+3. Edit the entry:
+   - `command`: the full path from step 1.
+   - `BLUEPEARL_HOME` (or `BLUEPEARL_CLI`): your Blue Pearl install.
+   - `BLUEPEARL_ALLOWED_ROOTS` and `BLUEPEARL_RUNS_DIR`: absolute paths. Claude Code does not
+     expand `${workspaceFolder}`; it only expands environment variables (`${HOME}`,
+     `${VAR:-default}`).
+   - `LM_LICENSE_FILE`: taken from your environment if set, otherwise the fallback after `:-`.
+     Use your site's license variable.
+   - The three `BLUEPEARL_WRITER_*` variables are for the optional RTL writer tools. Delete them if
+     you don't use the writer model.
+4. Start Claude Code in that folder (run `claude`, or open the folder in VS Code and open the
+   Claude Code panel). Approve the project's MCP server when asked, then run `/mcp` to check that
+   `bluepearl` is connected.
+5. Ask, for example, *"Run Blue Pearl on Results/design.bluepearlgenerated.f and fix the errors."*
+
+Notes:
+
+- Claude Code receives the server's built-in workflow instructions, so it usually calls the
+  tools in the right order without extra prompting.
+- A project-scoped `bluepearl` entry takes precedence over a user-scoped one with the same name.
+- Add the runs directory to the project's `.gitignore` if it is inside the project.
+- If `bluepearlcli-mcp` is not on the `PATH` that VS Code sees, use the full path in `command`.
+
+### GitHub Copilot (VS Code)
+
+Copilot Chat uses MCP servers in **Agent** mode. A starting config is in
+[vscode.mcp.json](vscode.mcp.json).
+
+1. Install the package into a virtual environment (see above) and note the full path of its
+   `bluepearlcli-mcp` script, e.g. `/home/me/venvs/bpmcp/bin/bluepearlcli-mcp`.
+2. Copy `vscode.mcp.json` to `.vscode/mcp.json` in the workspace that holds your HDL, or add the
+   `bluepearl` entry to your user-level MCP config (**MCP: Open User Configuration** in the
+   Command Palette).
+3. Edit the entry:
+   - `command`: the full path from step 1.
+   - `BLUEPEARL_HOME` (or `BLUEPEARL_CLI`): your Blue Pearl install.
+   - Add your license variable, e.g. `"LM_LICENSE_FILE": "27000@licserver"`, unless VS Code
+     already inherits it from your environment.
+   - The three `BLUEPEARL_WRITER_*` variables are for the optional RTL writer tools. Delete them if
+     you don't use the writer model.
+4. Start the server: open `mcp.json` in VS Code and click **Start** above the `bluepearl` entry, or
+   run **MCP: List Servers**. If it fails, **Show Output** shows the error.
+5. In Copilot Chat, switch to **Agent** mode, open the tools picker and make sure the `bluepearl`
+   tools are enabled. Then ask, for example, *"Run Blue Pearl on Results/design.bluepearlgenerated.f
+   and fix the errors."*
+
+Notes:
+
+- `${workspaceFolder}` in the config limits Blue Pearl to the open workspace
+  (`BLUEPEARL_ALLOWED_ROOTS`) and keeps run directories inside it (`BLUEPEARL_RUNS_DIR`). Add
+  `.bluepearl_runs/` to that project's `.gitignore`.
+- On Copilot Business or Enterprise, an organization admin may have to allow MCP servers in the
+  Copilot policy settings before any server appears.
+- Copilot may not pass the server's built-in workflow instructions on to the model. If it calls
+  the tools in a poor order, copy the "Typical workflow" steps from `INSTRUCTIONS` in
+  `bluepearlcli-mcp/src/bluepearlcli_mcp/server.py` into the project's `.github/copilot-instructions.md`.
+- Copilot in JetBrains IDEs and the Copilot CLI also run local stdio servers. Use the same
+  command and environment variables in their own MCP config.
+- Copilot's cloud coding agent runs on GitHub's machines, which have no Blue Pearl install or
+  license, so this server won't work there unless you use a self-hosted runner that has both.
 
 Works with MCP Python SDK 1.x (`FastMCP`) and 2.x (`MCPServer`).
 

@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "bluepearl": {
+      "type": "stdio",
+      "command": "/path/to/venv/bin/bluepearlcli-mcp",
+      "args": [],
+      "env": {
+        "BLUEPEARL_HOME": "/path/to/BluePearl/install",
+        "BLUEPEARL_ALLOWED_ROOTS": "/path/to/hdl/projects",
+        "BLUEPEARL_RUNS_DIR": "/path/to/local/disk/.bluepearl_mcp_runs",
+        "LM_LICENSE_FILE": "${LM_LICENSE_FILE:-27000@licserver}",
+        "BLUEPEARL_WRITER_MODEL": "<writer-model-id>",
+        "BLUEPEARL_WRITER_URL": "http://<ollama-host>:11434",
+        "BLUEPEARL_WRITER_SKILL_DIR": "/path/to/skills"
+      }
+    }
+  }
+}
